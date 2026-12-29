@@ -1,0 +1,291 @@
+name: Build AONE APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Set up Python Pillow
+        run: python3 -m pip install --quiet pillow
+
+      - name: Generate Android project and icons
+        run: |
+          mkdir -p android_app/app/src/main/java/com/aone/ai
+          mkdir -p android_app/app/src/main/res/values
+          mkdir -p android_app/app/src/main/assets
+          cp index.html android_app/app/src/main/assets/index.html
+
+          python3 - << 'PY'
+          from PIL import Image, ImageDraw
+          import os
+          src = Image.open("icon.png").convert("RGBA")
+          sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+          for dpi, px in sizes.items():
+              out_dir = f"android_app/app/src/main/res/mipmap-{dpi}"
+              os.makedirs(out_dir, exist_ok=True)
+              resized = src.resize((px, px), Image.LANCZOS)
+              resized.save(f"{out_dir}/ic_launcher.png")
+              mask = Image.new("L", (px, px), 0)
+              ImageDraw.Draw(mask).ellipse((0, 0, px - 1, px - 1), fill=255)
+              rnd = Image.new("RGBA", (px, px), (0, 0, 0, 0))
+              rnd.paste(resized, (0, 0), mask)
+              rnd.save(f"{out_dir}/ic_launcher_round.png")
+          PY
+
+          cat << 'S_EOF' > android_app/settings.gradle.kts
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "AONE"
+          include(":app")
+          S_EOF
+
+          cat << 'G_EOF' > android_app/build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.5.0" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          G_EOF
+
+          cat << 'P_EOF' > android_app/gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          P_EOF
+
+          cat << 'A_EOF' > android_app/app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.aone.ai"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.aone.ai"
+                  minSdk = 24
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+              buildTypes {
+                  release {
+                      isMinifyEnabled = false
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          dependencies {
+              implementation("androidx.webkit:webkit:1.11.0")
+          }
+          A_EOF
+
+          cat << 'V_EOF' > android_app/app/src/main/res/values/styles.xml
+          <resources>
+              <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+                  <item name="android:statusBarColor">#3215a6</item>
+                  <item name="android:navigationBarColor">#ffffff</item>
+                  <item name="android:windowLightNavigationBar">true</item>
+              </style>
+          </resources>
+          V_EOF
+
+          cat << 'M_EOF' > android_app/app/src/main/AndroidManifest.xml
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
+                  android:label="AONE"
+                  android:supportsRtl="true"
+                  android:theme="@style/AppTheme"
+                  android:usesCleartextTraffic="false">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          M_EOF
+
+          cat << 'K_EOF' > android_app/app/src/main/java/com/aone/ai/MainActivity.kt
+          package com.aone.ai
+
+          import android.Manifest
+          import android.annotation.SuppressLint
+          import android.app.Activity
+          import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.net.Uri
+          import android.os.Bundle
+          import android.os.Message
+          import android.webkit.PermissionRequest
+          import android.webkit.WebChromeClient
+          import android.webkit.WebResourceRequest
+          import android.webkit.WebResourceResponse
+          import android.webkit.WebSettings
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
+          import androidx.webkit.WebViewAssetLoader
+
+          class MainActivity : Activity() {
+              private lateinit var webView: WebView
+              private val APP_HOST = "appassets.androidplatform.net"
+              private val START_URL = "https://$APP_HOST/assets/index.html"
+
+              @SuppressLint("SetJavaScriptEnabled")
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+
+                  val assetLoader = WebViewAssetLoader.Builder()
+                      .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+                      .build()
+
+                  webView = WebView(this)
+                  setContentView(webView)
+
+                  webView.settings.apply {
+                      javaScriptEnabled = true
+                      domStorageEnabled = true
+                      databaseEnabled = true
+                      allowFileAccess = false
+                      allowContentAccess = true
+                      mediaPlaybackRequiresUserGesture = false
+                      setSupportMultipleWindows(true)
+                      javaScriptCanOpenWindowsAutomatically = true
+                      mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                      cacheMode = WebSettings.LOAD_DEFAULT
+                  }
+
+                  webView.webViewClient = object : WebViewClient() {
+                      override fun shouldInterceptRequest(
+                          view: WebView,
+                          request: WebResourceRequest
+                      ): WebResourceResponse? {
+                          return assetLoader.shouldInterceptRequest(request.url)
+                      }
+
+                      override fun shouldOverrideUrlLoading(
+                          view: WebView,
+                          request: WebResourceRequest
+                      ): Boolean {
+                          val uri = request.url
+                          if (uri.host == APP_HOST) return false
+                          return openExternal(uri)
+                      }
+                  }
+
+                  webView.webChromeClient = object : WebChromeClient() {
+                      override fun onCreateWindow(
+                          view: WebView,
+                          isDialog: Boolean,
+                          isUserGesture: Boolean,
+                          resultMsg: Message
+                      ): Boolean {
+                          val hitTest = view.hitTestResult
+                          val data = hitTest.extra
+                          if (!data.isNullOrBlank()) {
+                              openExternal(Uri.parse(data))
+                              return false
+                          }
+                          val temp = WebView(this@MainActivity)
+                          temp.webViewClient = object : WebViewClient() {
+                              override fun shouldOverrideUrlLoading(
+                                  v: WebView,
+                                  req: WebResourceRequest
+                              ): Boolean {
+                                  openExternal(req.url)
+                                  return true
+                              }
+                          }
+                          val transport = resultMsg.obj as WebView.WebViewTransport
+                          transport.webView = temp
+                          resultMsg.sendToTarget()
+                          return true
+                      }
+
+                      override fun onPermissionRequest(request: PermissionRequest) {
+                          if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                              requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1001)
+                          }
+                          request.grant(request.resources)
+                      }
+                  }
+
+                  webView.loadUrl(START_URL)
+              }
+
+              private fun openExternal(uri: Uri): Boolean {
+                  return try {
+                      startActivity(Intent(Intent.ACTION_VIEW, uri))
+                      true
+                  } catch (_: Exception) {
+                      false
+                  }
+              }
+
+              @Deprecated("Deprecated in Java")
+              override fun onBackPressed() {
+                  if (::webView.isInitialized && webView.canGoBack()) {
+                      webView.goBack()
+                  } else {
+                      super.onBackPressed()
+                  }
+              }
+          }
+          K_EOF
+
+      - name: Build APK
+        working-directory: android_app
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload AONE APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AONE-app
+          path: android_app/app/build/outputs/apk/debug/app-debug.apk
