@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AONE</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --surface: #ffffff;
+      --surface-soft: #eef2fb;
+      --border: #e1e7f5;
+      --text: #141c33;
+      --muted: #647191;
+      --accent: #243ca8;
+      --accent-soft: #e9eefb;
+      --sky: #2aa9f5;
+      --grad: linear-gradient(135deg, #243ba8 0%, #3d34be 60%, #522cc9 100%);
+      --drawer-bg: linear-gradient(180deg, #253da8 0%, #1d318d 100%);
+      --drawer-icon: #35b4ff;
+    }
+    [data-theme="dark"] {
+      --bg: #0d1017;
+      --surface: #151922;
+      --surface-soft: #1e2433;
+      --border: #283044;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100%;
+      overflow: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .surface-card { background: var(--surface); border: 1px solid var(--border); }
+    .surface-soft { background: var(--surface-soft); border: 1px solid transparent; }
+    .grad-bg { background: var(--grad); }
+
+    .chip-active {
+      background: var(--text) !important;
+      color: var(--bg) !important;
+    }
+    .logo-dock-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      flex-shrink: 0;
+    }
+    .logo-dock-btn:active { transform: scale(0.92); }
+    .logo-dock-active {
+      box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent) !important;
+      transform: scale(1.06);
+    }
+
+    .msg-user {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+    [data-theme="dark"] .msg-user { background: #1e293b; }
+
+    .mention-popup {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+    }
+
+    /* Smooth Left-to-Right Slide-Out History Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 48;
+      background: rgba(15, 23, 42, 0.38);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .history-drawer {
+      position: fixed;
+      top: 0; bottom: 0; left: 0;
+      z-index: 49;
+      width: min(290px, 82vw);
+      background: var(--drawer-bg);
+      color: #ffffff;
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      transform: translate3d(-100%, 0, 0);
+      will-change: transform;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 10px 0 32px rgba(20, 30, 80, 0.28);
+    }
+    .history-drawer.open { transform: translate3d(0, 0, 0); }
+    .history-drawer.swiping { transition: none !important; }
+    .history-drawer .drawer-nav-btn { color: rgba(255, 255, 255, 0.94); }
+    .history-drawer .drawer-nav-btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .history-drawer .drawer-nav-btn svg { color: var(--drawer-icon) !important; }
+    .history-drawer .drawer-soft {
+      background: rgba(255, 255, 255, 0.13);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+    .history-drawer .drawer-soft::placeholder { color: rgba(255, 255, 255, 0.65); }
+    .history-drawer input::placeholder { color: rgba(255, 255, 255, 0.65); }
+    .session-item-active { background: rgba(255, 255, 255, 0.18) !important; color: #ffffff !important; }
+    .app-header {
+      position: relative;
+      background: linear-gradient(135deg, #3215a6 0%, #4623c2 55%, #512ad0 100%);
+      color: #ffffff;
+      overflow: hidden;
+    }
+    .header-wave-svg {
+      display: block;
+      width: 100%;
+      height: 36px;
+      margin-top: -2px;
+    }
+    .header-wave-back { fill: rgba(176, 162, 250, 0.50); }
+    .header-wave-front { fill: var(--bg); }
+
+    /* Animated Counter-Rotating AONE Logo (Overlapping Translucent Sky-Blue Circles) */
+    .aone-logo-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 82px;
+      height: 62px;
+      user-select: none;
+    }
+    .aone-logo-wrap.sm {
+      width: 52px;
+      height: 52px;
+    }
+    .aone-ring-svg {
+      position: absolute;
+      inset: -6px;
+      width: calc(100% + 12px);
+      height: calc(100% + 12px);
+      overflow: visible;
+      pointer-events: none;
+    }
+    .aone-spin-cw {
+      transform-origin: 50px 50px;
+      animation: aoneSpinCW 7s linear infinite;
+      will-change: transform;
+    }
+    .aone-spin-ccw {
+      transform-origin: 50px 50px;
+      animation: aoneSpinCCW 5.5s linear infinite;
+      will-change: transform;
+    }
+    .aone-spin-cw-slow {
+      transform-origin: 50px 50px;
+      animation: aoneSpinCW 10s linear infinite;
+      will-change: transform;
+    }
+    .aone-spin-ccw-slow {
+      transform-origin: 50px 50px;
+      animation: aoneSpinCCW 8.5s linear infinite;
+      will-change: transform;
+    }
+    @keyframes aoneSpinCW {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes aoneSpinCCW {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    .aone-wordmark {
+      position: relative;
+      z-index: 2;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #ffffff;
+      text-shadow: 0 1px 6px rgba(10, 40, 90, 0.35);
+      line-height: 1;
+      padding-left: 0.14em;
+    }
+    .header-icon-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .header-icon-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    [data-theme="dark"] .app-header {
+      background: linear-gradient(135deg, #1e1268 0%, #2b1d85 60%, #312396 100%);
+    }
+    [data-theme="dark"] .header-wave-back { fill: rgba(114, 102, 224, 0.34); }
+    [data-theme="dark"] .history-drawer {
+      background: linear-gradient(180deg, #19296f 0%, #121c4d 100%);
+    }
+
+    .fade-in { animation: fadeIn 0.16s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .mic-live {
+      animation: micPulse 1.1s infinite;
+      background: #ef4444 !important;
+      color: #ffffff !important;
+    }
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+      70% { box-shadow: 0 0 0 11px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .typing-dot {
+      width: 5px; height: 5px; border-radius: 9999px;
+      background: var(--accent);
+      display: inline-block;
+      animation: bounceDot 1.2s infinite ease-in-out both;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+    @keyframes bounceDot {
+      0%, 80%, 100% { transform: scale(0.5); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="flex flex-col h-full">
+
+  <!-- Left Slide-Out History Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="historyDrawer" class="history-drawer" aria-label="History Menu">
+    <div class="px-4 pt-5 pb-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <span class="aone-logo-wrap sm shrink-0">
+          <svg class="aone-ring-svg" viewBox="0 0 100 100" aria-hidden="true">
+            <g class="aone-spin-cw">
+              <circle cx="40" cy="40" r="36" fill="#4fc3f7" fill-opacity="0.5"></circle>
+            </g>
+            <g class="aone-spin-ccw">
+              <circle cx="62" cy="42" r="33" fill="#81d4fa" fill-opacity="0.44"></circle>
+            </g>
+            <g class="aone-spin-cw-slow">
+              <circle cx="42" cy="62" r="35" fill="#29b6f6" fill-opacity="0.46"></circle>
+            </g>
+            <g class="aone-spin-ccw-slow">
+              <circle cx="60" cy="60" r="34" fill="#4dd0e1" fill-opacity="0.4"></circle>
+            </g>
+          </svg>
+          <span class="aone-wordmark text-[9px]">AONE</span>
+        </span>
+        <div>
+          <div class="text-base font-extrabold tracking-[0.08em] text-white leading-tight">AONE</div>
+          <div class="text-[11px] font-medium" style="color: #7ccdff;">21 AI Tools Hub</div>
+        </div>
+      </div>
+      <button id="closeDrawerBtn" class="w-8 h-8 rounded-full bg-[#2aa9f5] text-white flex items-center justify-center shadow-sm hover:opacity-90" title="Close">
+        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <div class="px-3 pb-2 space-y-2.5">
+      <button id="drawerNewChatBtn" class="w-full py-2.5 px-3 rounded-2xl bg-white text-[#243ba8] text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm hover:opacity-95 transition">
+        <i data-lucide="plus" class="w-4 h-4"></i> New Chat
+      </button>
+
+      <div class="space-y-0.5 pt-1">
+        <button data-drawer-nav="chat" class="drawer-nav-btn w-full px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-3 transition text-left">
+          <i data-lucide="home" class="w-4 h-4"></i> Home Chat
+        </button>
+        <button data-drawer-nav="hub" class="drawer-nav-btn w-full px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-3 transition text-left">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i> AI Hub (21)
+        </button>
+        <button data-drawer-nav="prompts" class="drawer-nav-btn w-full px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-3 transition text-left">
+          <i data-lucide="bookmark" class="w-4 h-4"></i> Prompts
+        </button>
+      </div>
+
+      <div class="drawer-soft rounded-xl px-2.5 py-2 flex items-center gap-2">
+        <i data-lucide="search" class="w-3.5 h-3.5 shrink-0" style="color: #7ccdff;"></i>
+        <input id="historySearchInput" type="text" placeholder="Search history..." class="flex-1 bg-transparent outline-none text-xs text-white" />
+      </div>
+    </div>
+
+    <div class="px-4 pt-2 pb-1 text-[11px] font-semibold flex items-center justify-between" style="color: rgba(255,255,255,0.68);">
+      <span>Recent</span>
+      <span id="historyCountBadge">0</span>
+    </div>
+    <div id="historyList" class="flex-1 overflow-y-auto px-2.5 pb-3 space-y-1"></div>
+
+    <div class="p-3 border-t flex items-center gap-2" style="border-color: rgba(255,255,255,0.14);">
+      <button id="drawerSettingsBtn" class="flex-1 py-2 px-3 rounded-xl drawer-soft text-xs font-semibold flex items-center gap-2 hover:opacity-90">
+        <i data-lucide="settings" class="w-4 h-4" style="color: var(--drawer-icon);"></i> Settings & API
+      </button>
+      <button id="themeToggleBtn" class="w-9 h-9 rounded-xl drawer-soft flex items-center justify-center shrink-0 hover:opacity-90" title="Toggle theme">
+        <i data-lucide="moon" class="w-4 h-4" style="color: var(--drawer-icon);"></i>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Layered Wave Purple-Indigo Header -->
+  <header class="shrink-0 z-30 app-header">
+    <div class="max-w-3xl mx-auto px-3.5 pt-3.5 pb-2.5 flex items-center justify-between relative">
+      <button id="openDrawerBtn" class="w-9 h-9 rounded-full flex items-center justify-center transition hover:bg-white/15 shrink-0" style="color: #3cc5ff;" title="Menu & History">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+
+      <button id="brandHomeBtn" class="absolute left-1/2 -translate-x-1/2 flex items-center justify-center focus:outline-none" aria-label="AONE Home">
+        <span class="aone-logo-wrap">
+          <svg class="aone-ring-svg" viewBox="0 0 100 100" aria-hidden="true">
+            <g class="aone-spin-cw">
+              <circle cx="40" cy="40" r="36" fill="#4fc3f7" fill-opacity="0.46"></circle>
+            </g>
+            <g class="aone-spin-ccw">
+              <circle cx="62" cy="42" r="33" fill="#81d4fa" fill-opacity="0.42"></circle>
+            </g>
+            <g class="aone-spin-cw-slow">
+              <circle cx="42" cy="62" r="35" fill="#29b6f6" fill-opacity="0.44"></circle>
+            </g>
+            <g class="aone-spin-ccw-slow">
+              <circle cx="60" cy="60" r="34" fill="#4dd0e1" fill-opacity="0.38"></circle>
+            </g>
+          </svg>
+          <span class="aone-wordmark text-[15px]">AONE</span>
+        </span>
+      </button>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="newChatBtn" class="w-9 h-9 rounded-full header-icon-btn flex items-center justify-center transition" title="New Chat">
+          <i data-lucide="square-pen" class="w-4 h-4"></i>
+        </button>
+        <button id="openSettingsBtn" class="w-9 h-9 rounded-full header-icon-btn flex items-center justify-center transition relative" title="Settings & API">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span id="apiDot" class="w-2 h-2 rounded-full bg-sky-300 absolute top-1.5 right-1.5"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Smooth Double-Layered Wave Bottom -->
+    <svg class="header-wave-svg" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+      <path class="header-wave-back" d="M0,36 C280,108 580,4 920,54 C1150,88 1310,30 1440,46 L1440,120 L0,120 Z"></path>
+      <path class="header-wave-front" d="M0,84 C310,16 640,116 1020,62 C1210,35 1340,68 1440,42 L1440,120 L0,120 Z"></path>
+    </svg>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 min-h-0 relative overflow-hidden">
+
+    <!-- TAB 1: MINIMAL UNIFIED CHAT -->
+    <section id="tab-chat" class="h-full flex flex-col max-w-3xl mx-auto">
+      <div id="chatScroll" class="flex-1 overflow-y-auto px-4 pt-2 pb-4 space-y-5">
+
+        <!-- Clean 8 Quick-Action Cards -->
+        <div id="chatWelcome" class="py-3 sm:py-6 max-w-2xl mx-auto fade-in">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button class="starter-card surface-card rounded-2xl p-3.5 text-left hover:border-blue-400 transition flex items-center gap-2.5" data-tool="gemini" data-prompt="Write a concise, professional follow-up email to schedule a client meeting this week.">
+              <div class="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center shrink-0"><i data-lucide="pen-line" class="w-4 h-4"></i></div>
+              <span class="text-xs font-semibold leading-tight">Write & Email</span>
+            </button>
+            <button class="starter-card surface-card rounded-2xl p-3.5 text-left hover:border-purple-400 transition flex items-center gap-2.5" data-tool="midjourney" data-prompt="A minimalist modern desk at sunset with warm golden light, ultra realistic, 8k --ar 16:9">
+              <div class="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center shrink-0"><i data-lucide="image" class="w-4 h-4"></i></div>
+              <span class="text-xs font-semibold leading-tight">Image & Design</span>
+            </button>
+            <button class="starter-card surface-card rounded-2xl p-3.5 text-left hover:border-rose-400 transition flex items-center gap-2.5" data-tool="runway" data-prompt="Write a 30-second cinematic promo video script with visual scene cues.">
+              <div class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center shrink-0"><i data-lucide="clapperboard" class="w-4 h-4"></i></div>
+              <span class="text-xs font-semibold leading-tight">Video & Voice</span>
+            </button>
+            <button class="starter-card surface-card rounded-2xl p-3.5 text-left hover:border-emerald-400 transition flex items-center gap-2.5" data-tool="perplexity" data-prompt="Summarize the top free AI productivity tools in 2026 with key strengths.">
+              <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0"><i data-lucide="search" class="w-4 h-4"></i></div>
+              <span class="text-xs font-semibold leading-tight">Research & Notes</span>
+            </button>
+            <button class="starter-card surface-card rounded-2xl p-3.5 text-left hover:border-indigo-400 transition flex items-center gap-2.5" data-tool="deepseek" data-prompt="Explain and solve this logic or coding problem step by step:">
+              <div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center shrink-0"><i data-lucide="code-2" class="w-4 h-4"></i></div>
+              <span class="text-xs font-semibold leading-tight">Code & Logic</span>
+            </button>
+            <button class="starter-card surface-card rounded-2xl p-3.5 text-left hover:border-green-400 transition flex items-center gap-2.5" data-tool="grammarly" data-prompt="Fix grammar, clarity, and tone of this text while keeping it natural:">
+              <div class="w-8 h-8 rounded-xl bg-green-500/10 text-green-600 flex items-center justify-center shrink-0"><i data-lucide="spell-check" class="w-4 h-4"></i></div>
+              <span class="text-xs font-semibold leading-tight">Grammar & Copy</span>
+            </button>
+            <button class="starter-card surface-card rounded-2xl p-3.5 text-left hover:border-sky-400 transition flex items-center gap-2.5" data-tool="otter" data-prompt="Summarize key decisions and action items from these meeting notes:">
+              <div class="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-600 flex items-center justify-center shrink-0"><i data-lucide="headphones" class="w-4 h-4"></i></div>
+              <span class="text-xs font-semibold leading-tight">Meetings & Audio</span>
+            </button>
+            <button class="starter-card surface-card rounded-2xl p-3.5 text-left hover:border-amber-400 transition flex items-center gap-2.5" data-tool="goblin" data-prompt="Break this big project into small, easy actionable steps for today:">
+              <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0"><i data-lucide="list-checks" class="w-4 h-4"></i></div>
+              <span class="text-xs font-semibold leading-tight">Tasks & Schedule</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Clean Gemini-Style Messages -->
+        <div id="chatMessages" class="max-w-2xl mx-auto space-y-5"></div>
+      </div>
+
+      <!-- Clean Bottom Composer -->
+      <div class="shrink-0 px-3 pb-3 pt-1 max-w-2xl w-full mx-auto relative">
+        <!-- @Mention & Switch AI Popup -->
+        <div id="mentionPopup" class="hidden mention-popup rounded-2xl p-2 absolute left-3 right-3 bottom-full mb-2 max-h-64 overflow-y-auto z-40 fade-in">
+          <div id="mentionPopupHeader" class="px-2 py-1 text-[11px] font-semibold flex items-center justify-between" style="color: var(--muted);">
+            <span>Select AI tool</span>
+            <span class="text-[10px]">21 tools</span>
+          </div>
+          <div id="mentionList" class="space-y-1 mt-1"></div>
+        </div>
+
+        <!-- Logo-Only AI Dock -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1.5 px-1">
+          <div id="quickTargetBar" class="flex items-center gap-2"></div>
+          <button id="openAllPickerBtn" class="logo-dock-btn surface-soft hover:opacity-85" title="All 21 AI Tools">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Minimal Input Pill -->
+        <div class="surface-card rounded-3xl px-2 py-1.5 shadow-sm flex items-end gap-1.5">
+          <button id="micBtn" class="w-9 h-9 rounded-full surface-soft flex items-center justify-center shrink-0 hover:opacity-85 transition" title="Voice input">
+            <i data-lucide="mic" class="w-4 h-4"></i>
+          </button>
+
+          <div class="flex-1 min-w-0 flex flex-col">
+            <div id="activeTargetBadge" class="flex items-center gap-1.5 px-1 empty:hidden pb-0.5"></div>
+            <textarea id="chatInput" rows="1" placeholder="Ask anything..." class="w-full bg-transparent outline-none resize-none text-sm leading-snug max-h-28 px-1 py-1.5" style="color: var(--text);"></textarea>
+          </div>
+
+          <button id="sendBtn" class="w-9 h-9 rounded-full grad-bg text-white flex items-center justify-center shrink-0 shadow-sm hover:opacity-90 transition" title="Send">
+            <i data-lucide="arrow-up" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: AI HUB (ALL 21 TOOLS) -->
+    <section id="tab-hub" class="hidden h-full overflow-y-auto px-3.5 py-2">
+      <div class="max-w-3xl mx-auto space-y-3.5 pb-8">
+        <div class="flex items-center justify-between gap-2">
+          <button id="hubBackBtn" class="px-3 py-1.5 rounded-full surface-soft text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to Chat
+          </button>
+          <button id="addCustomToolBtn" class="px-3 py-1.5 rounded-full grad-bg text-white text-xs font-semibold flex items-center gap-1 shadow-sm">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Tool
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <div class="surface-card rounded-2xl px-3.5 py-2 flex items-center gap-2">
+            <i data-lucide="search" class="w-4 h-4 shrink-0" style="color: var(--muted);"></i>
+            <input id="hubSearch" type="text" placeholder="Search AI tools..." class="flex-1 bg-transparent outline-none text-xs sm:text-sm" />
+          </div>
+          <div id="hubCatBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+        </div>
+
+        <div id="hubGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PROMPT LIBRARY -->
+    <section id="tab-prompts" class="hidden h-full overflow-y-auto px-3.5 py-2">
+      <div class="max-w-3xl mx-auto space-y-3.5 pb-8">
+        <div class="flex items-center justify-between gap-2">
+          <button id="promptsBackBtn" class="px-3 py-1.5 rounded-full surface-soft text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to Chat
+          </button>
+          <button id="addPromptBtn" class="px-3 py-1.5 rounded-full grad-bg text-white text-xs font-semibold flex items-center gap-1 shadow-sm">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> New Prompt
+          </button>
+        </div>
+        <div id="promptGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- SETTINGS & API MODAL -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="surface-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-y-auto space-y-3.5 fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold">Settings & API</h3>
+        <button id="closeSettingsBtn" class="w-8 h-8 rounded-full surface-soft flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="surface-soft rounded-2xl p-3 space-y-1.5">
+          <label class="text-xs font-bold block">Google Gemini API Key (Free)</label>
+          <input id="geminiKeyInput" type="password" placeholder="AIzaSy..." class="w-full surface-card rounded-xl px-3 py-2 text-xs outline-none" />
+          <p class="text-[11px]" style="color: var(--muted);">Get a free key at aistudio.google.com for live Gemini replies inside chat.</p>
+        </div>
+
+        <div class="surface-soft rounded-2xl p-3 space-y-1.5">
+          <label class="text-xs font-bold block">OpenRouter API Key (ChatGPT • Claude • DeepSeek)</label>
+          <input id="openRouterKeyInput" type="password" placeholder="sk-or-v1-..." class="w-full surface-card rounded-xl px-3 py-2 text-xs outline-none" />
+          <p class="text-[11px]" style="color: var(--muted);">One key from openrouter.ai unlocks live replies from ChatGPT, Claude, DeepSeek & Perplexity.</p>
+        </div>
+
+        <div class="surface-soft rounded-2xl p-3 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-semibold">Shared Context Handoff</div>
+            <div class="text-[11px]" style="color: var(--muted);">Pass conversation context automatically when switching AIs</div>
+          </div>
+          <input id="sharedContextToggle" type="checkbox" class="w-4 h-4 accent-blue-600" />
+        </div>
+
+        <div class="surface-soft rounded-2xl p-3 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-semibold">Auto-Copy Prompt</div>
+            <div class="text-[11px]" style="color: var(--muted);">Copy prompt automatically for external hub tools</div>
+          </div>
+          <input id="autoCopyToggle" type="checkbox" class="w-4 h-4 accent-blue-600" />
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 pt-1">
+        <button id="saveSettingsBtn" class="flex-1 py-2.5 rounded-2xl grad-bg text-white text-xs font-bold">Save</button>
+        <button id="clearHistoryBtn" class="px-3.5 py-2.5 rounded-2xl surface-soft text-xs font-semibold text-rose-600">Clear History</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD CUSTOM TOOL MODAL -->
+  <div id="customToolModal" class="hidden fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="surface-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3 fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold">Add Custom AI Tool</h3>
+        <button id="closeCustomToolBtn" class="w-8 h-8 rounded-full surface-soft flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-2">
+        <input id="ctName" type="text" placeholder="Tool name (e.g. Suno AI)" class="w-full surface-soft rounded-xl px-3 py-2.5 text-xs outline-none" />
+        <input id="ctUrl" type="url" placeholder="Website URL (https://...)" class="w-full surface-soft rounded-xl px-3 py-2.5 text-xs outline-none" />
+        <select id="ctCat" class="w-full surface-soft rounded-xl px-3 py-2.5 text-xs outline-none">
+          <option value="chat">Chat & Research</option>
+          <option value="image">Image & Design</option>
+          <option value="video">Video & Audio</option>
+          <option value="writing">Writing & Copy</option>
+          <option value="productivity">Productivity</option>
+        </select>
+        <input id="ctDesc" type="text" placeholder="Short description" class="w-full surface-soft rounded-xl px-3 py-2.5 text-xs outline-none" />
+      </div>
+      <button id="saveCustomToolBtn" class="w-full py-2.5 rounded-2xl grad-bg text-white text-xs font-bold">Add to Hub</button>
+    </div>
+  </div>
+
+  <!-- ADD PROMPT MODAL -->
+  <div id="promptModal" class="hidden fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="surface-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3 fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold">Save New Prompt</h3>
+        <button id="closePromptModalBtn" class="w-8 h-8 rounded-full surface-soft flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-2">
+        <input id="pmTitle" type="text" placeholder="Prompt title" class="w-full surface-soft rounded-xl px-3 py-2.5 text-xs outline-none" />
+        <select id="pmTool" class="w-full surface-soft rounded-xl px-3 py-2.5 text-xs outline-none"></select>
+        <textarea id="pmText" rows="4" placeholder="Write your prompt..." class="w-full surface-soft rounded-xl px-3 py-2.5 text-xs outline-none resize-none"></textarea>
+      </div>
+      <button id="savePromptBtn" class="w-full py-2.5 rounded-2xl grad-bg text-white text-xs font-bold">Save Prompt</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-lg fade-in"></div>
+
+  <script>
+    const STORAGE_KEY = 'omniai_hub_v1';
+
+    const TOOL_SVG = {
+      gemini: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none"><path d="M12 2C12.6 7.4 16.6 11.4 22 12C16.6 12.6 12.6 16.6 12 22C11.4 16.6 7.4 12.6 2 12C7.4 11.4 11.4 7.4 12 2Z" fill="white"/></svg>`,
+      chatgpt: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="white" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3a4.5 4.5 0 0 1 4 2.5A4.5 4.5 0 0 1 20 10a4.5 4.5 0 0 1-1.5 4A4.5 4.5 0 0 1 16 20.5a4.5 4.5 0 0 1-4 .5 4.5 4.5 0 0 1-4-2.5A4.5 4.5 0 0 1 4 14a4.5 4.5 0 0 1 1.5-4A4.5 4.5 0 0 1 8 3.5a4.5 4.5 0 0 1 4-.5Z"/></svg>`,
+      claude: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg>`,
+      deepseek: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="white"><path d="M19.5 10.5c-1.3-2.6-4.2-4-7.4-3.7-2.6.2-4.8 1.7-6 3.9-.6 1.1-.8 2.4-.5 3.7.4 1.8 1.9 3.1 3.9 3.4 2.9.4 6.1-.4 8.3-2.4.7-.6 1.3-1.4 1.7-2.3.3-.8.3-1.8 0-2.6ZM10 13.2a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2Z"/></svg>`,
+      perplexity: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="white" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3v18M5 7l7-4 7 4v10l-7 4-7-4V7z"/><path d="M5 7l7 5 7-5M5 17l7-5 7 5"/></svg>`,
+      copilot: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none"><path d="M6 15.5C6 10.8 8.5 7 12 7s6 3.8 6 8.5c0 1.4-1.1 2.5-2.5 2.5H13v-4.5c0-.8-.4-1.5-1-1.5s-1 .7-1 1.5V18H8.5C7.1 18 6 16.9 6 15.5Z" fill="white"/></svg>`,
+      notebooklm: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><path d="M5 17c0-4 3.1-7 7-7s7 3 7 7"/><path d="M8 17c0-2.2 1.8-4 4-4s4 1.8 4 4"/><path d="M11 17a1 1 0 0 1 2 0"/></svg>`,
+      canva: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none"><text x="12" y="16.5" text-anchor="middle" fill="white" font-size="14" font-weight="800" font-family="Georgia,serif">C</text></svg>`,
+      midjourney: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="white" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17h16l-2 3H6l-2-3Z"/><path d="M12 4v13M12 5c3.5 2.5 5 5.5 5.5 9.5H12M12 8c-2.5 1.8-3.8 4-4.2 6.5H12"/></svg>`,
+      dalle: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none"><rect x="4" y="9" width="3.2" height="6" rx="1" fill="#fde047"/><rect x="7.8" y="9" width="3.2" height="6" rx="1" fill="#4ade80"/><rect x="11.6" y="9" width="3.2" height="6" rx="1" fill="#60a5fa"/><rect x="15.4" y="9" width="3.6" height="6" rx="1" fill="#f472b6"/></svg>`,
+      elevenlabs: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="white"><rect x="7.5" y="5" width="3.2" height="14" rx="1"/><rect x="13.3" y="5" width="3.2" height="14" rx="1"/></svg>`,
+      synthesia: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"><path d="M15.5 7.5c-.8-1-2.2-1.5-3.8-1.5-2.2 0-3.7 1.1-3.7 2.8 0 1.8 1.6 2.5 4 3 2.5.5 4 1.3 4 3.2 0 1.9-1.7 3-4.2 3-1.8 0-3.3-.6-4.3-1.8"/></svg>`,
+      capcut: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7l14 10M19 7L5 17"/><rect x="4" y="6" width="16" height="12" rx="3"/></svg>`,
+      runway: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none"><text x="12" y="16.5" text-anchor="middle" fill="white" font-size="13.5" font-weight="900" font-family="Inter,sans-serif">R</text></svg>`,
+      descript: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none"><path d="M7 6h5a6 6 0 1 1 0 12H7V6Z" stroke="white" stroke-width="2.3" stroke-linejoin="round"/></svg>`,
+      grammarly: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 12a5.5 5.5 0 1 1-1.6-3.9"/><path d="M17.5 12H13"/></svg>`,
+      jasper: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none"><text x="12" y="16.8" text-anchor="middle" fill="white" font-size="14" font-weight="900" font-family="Inter,sans-serif">J</text></svg>`,
+      goblin: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l2 2 4-4"/><rect x="5" y="5" width="14" height="14" rx="4"/></svg>`,
+      otter: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="white"><circle cx="7.5" cy="12" r="2.8"/><rect x="12" y="8" width="2.2" height="8" rx="1.1"/><rect x="15.8" y="9.5" width="2.2" height="5" rx="1.1"/></svg>`,
+      fireflies: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="white"><circle cx="12" cy="12" r="3"/><circle cx="7" cy="8.5" r="2" opacity="0.85"/><circle cx="17" cy="8.5" r="2" opacity="0.85"/><circle cx="12" cy="17.5" r="1.8" opacity="0.85"/></svg>`,
+      reclaim: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="white" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><path d="M12 8.5V12l2.5 1.8"/></svg>`
+    };
+
+    function getToolLogoHtml(tool) {
+      if (!tool) return `<i data-lucide="sparkles" class="w-4 h-4"></i>`;
+      if (TOOL_SVG[tool.id]) return TOOL_SVG[tool.id];
+      return `<span class="text-xs font-black text-white">${escHtml((tool.name || 'A').charAt(0).toUpperCase())}</span>`;
+    }
+
+    const CATEGORIES = [
+      { id: 'all', label: 'All' },
+      { id: 'pinned', label: '★ Pinned' },
+      { id: 'chat', label: 'Chat' },
+      { id: 'image', label: 'Image' },
+      { id: 'video', label: 'Video & Audio' },
+      { id: 'writing', label: 'Writing' },
+      { id: 'productivity', label: 'Productivity' }
+    ];
+
+    const DEFAULT_TOOLS = [
+      { id: 'gemini', name: 'Google Gemini', tag: 'Gemini', cat: 'chat', mode: 'direct', provider: 'gemini', color: '#4285f4', url: 'https://gemini.google.com/app', desc: 'Multimodal chat, writing & fast answers', keywords: ['gemini', 'google', 'email', 'write'] },
+      { id: 'chatgpt', name: 'ChatGPT', tag: 'ChatGPT', cat: 'chat', mode: 'direct', provider: 'openrouter', orModel: 'openai/gpt-4o-mini', color: '#10a37f', url: 'https://chatgpt.com/', desc: 'General chat, brainstorming & problem solving', keywords: ['chatgpt', 'gpt', 'idea', 'brainstorm'] },
+      { id: 'claude', name: 'Claude', tag: 'Claude', cat: 'chat', mode: 'direct', provider: 'openrouter', orModel: 'anthropic/claude-3.5-sonnet', color: '#d97757', url: 'https://claude.ai/', desc: 'Long-form writing, natural tone & coding', keywords: ['claude', 'essay', 'story', 'article', 'document'] },
+      { id: 'deepseek', name: 'DeepSeek', tag: 'DeepSeek', cat: 'chat', mode: 'direct', provider: 'openrouter', orModel: 'deepseek/deepseek-chat', color: '#4f46e5', url: 'https://chat.deepseek.com/', desc: 'Deep reasoning, math & programming', keywords: ['deepseek', 'math', 'code', 'logic', 'debug'] },
+      { id: 'perplexity', name: 'Perplexity AI', tag: 'Perplexity', cat: 'chat', mode: 'direct', provider: 'openrouter', orModel: 'perplexity/sonar', color: '#0d9488', url: 'https://www.perplexity.ai/', desc: 'Live web research with cited sources', keywords: ['perplexity', 'research', 'search', 'source', 'news'] },
+      { id: 'copilot', name: 'Microsoft Copilot', tag: 'Copilot', cat: 'chat', mode: 'hub', color: '#2563eb', url: 'https://copilot.microsoft.com/', desc: 'Office workflows, slides & web assistant', keywords: ['copilot', 'office', 'excel', 'word', 'powerpoint'] },
+      { id: 'notebooklm', name: 'NotebookLM', tag: 'NotebookLM', cat: 'chat', mode: 'hub', color: '#6366f1', url: 'https://notebooklm.google.com/', desc: 'Study notes, PDF summaries & audio overviews', keywords: ['notebooklm', 'pdf', 'notes', 'study', 'summary'] },
+      { id: 'canva', name: 'Canva', tag: 'Canva', cat: 'image', mode: 'hub', color: '#00c4cc', url: 'https://www.canva.com/', desc: 'Posters, thumbnails, logos & social graphics', keywords: ['canva', 'poster', 'design', 'logo', 'thumbnail', 'banner'] },
+      { id: 'midjourney', name: 'Midjourney', tag: 'Midjourney', cat: 'image', mode: 'hub', color: '#7c3aed', url: 'https://www.midjourney.com/', desc: 'Cinematic AI art & high-detail visuals', keywords: ['midjourney', 'image', 'art', 'photo', 'cinematic'] },
+      { id: 'dalle', name: 'DALL-E', tag: 'DALL-E', cat: 'image', mode: 'hub', color: '#ec4899', url: 'https://chatgpt.com/', desc: 'Fast text-to-image illustrations & concepts', keywords: ['dalle', 'dall-e', 'illustration', 'cartoon'] },
+      { id: 'elevenlabs', name: 'ElevenLabs', tag: 'ElevenLabs', cat: 'video', mode: 'hub', color: '#111827', url: 'https://elevenlabs.io/', desc: 'Realistic AI voiceovers & narration', keywords: ['elevenlabs', 'voice', 'audio', 'narration', 'voiceover'] },
+      { id: 'synthesia', name: 'Synthesia', tag: 'Synthesia', cat: 'video', mode: 'hub', color: '#3b82f6', url: 'https://www.synthesia.io/', desc: 'AI avatar presenter & training videos', keywords: ['synthesia', 'avatar', 'presenter', 'explainer'] },
+      { id: 'capcut', name: 'CapCut', tag: 'CapCut', cat: 'video', mode: 'hub', color: '#14b8a6', url: 'https://www.capcut.com/', desc: 'Reels, shorts, captions & fast video editing', keywords: ['capcut', 'reels', 'shorts', 'edit', 'captions'] },
+      { id: 'runway', name: 'Runway', tag: 'Runway', cat: 'video', mode: 'hub', color: '#f43f5e', url: 'https://app.runwayml.com/', desc: 'Text or image to cinematic AI video', keywords: ['runway', 'video', 'animation', 'clip'] },
+      { id: 'descript', name: 'Descript', tag: 'Descript', cat: 'video', mode: 'hub', color: '#0ea5e9', url: 'https://www.descript.com/', desc: 'Podcast, video editing & transcription', keywords: ['descript', 'podcast', 'transcript'] },
+      { id: 'grammarly', name: 'Grammarly', tag: 'Grammarly', cat: 'writing', mode: 'hub', color: '#15803d', url: 'https://app.grammarly.com/', desc: 'Grammar, clarity & professional tone check', keywords: ['grammarly', 'grammar', 'spelling', 'proofread'] },
+      { id: 'jasper', name: 'Jasper', tag: 'Jasper', cat: 'writing', mode: 'hub', color: '#9333ea', url: 'https://app.jasper.ai/', desc: 'Marketing copy, ads & brand content', keywords: ['jasper', 'marketing', 'ad', 'copywriting', 'blog'] },
+      { id: 'goblin', name: 'Goblin Tools', tag: 'GoblinTools', cat: 'productivity', mode: 'hub', color: '#16a34a', url: 'https://goblin.tools/', desc: 'Break big tasks into simple steps', keywords: ['goblin', 'task', 'checklist', 'todo', 'steps'] },
+      { id: 'otter', name: 'Otter.ai', tag: 'Otter', cat: 'productivity', mode: 'hub', color: '#0284c7', url: 'https://otter.ai/', desc: 'Live meeting & lecture transcription notes', keywords: ['otter', 'lecture', 'meeting', 'record'] },
+      { id: 'fireflies', name: 'Fireflies.ai', tag: 'Fireflies', cat: 'productivity', mode: 'hub', color: '#db2777', url: 'https://app.fireflies.ai/', desc: 'Online meeting summaries & action items', keywords: ['fireflies', 'zoom', 'meet', 'action items'] },
+      { id: 'reclaim', name: 'Reclaim.ai', tag: 'Reclaim', cat: 'productivity', mode: 'hub', color: '#2563eb', url: 'https://app.reclaim.ai/', desc: 'Smart calendar scheduling & focus time', keywords: ['reclaim', 'schedule', 'calendar', 'routine'] }
+    ];
+
+    const DEFAULT_PROMPTS = [
+      { id: 'p1', title: 'Cinematic Image Prompt', toolId: 'midjourney', text: 'Create a detailed Midjourney prompt for a cozy modern workspace at sunset, ultra realistic, 8k, shallow depth of field --ar 16:9' },
+      { id: 'p2', title: '60s Voiceover Script', toolId: 'elevenlabs', text: 'Write an engaging 60-second YouTube Shorts voiceover script with a strong hook and clear pacing.' },
+      { id: 'p3', title: 'Polish Email Tone', toolId: 'grammarly', text: 'Check grammar, clarity, and tone of this email and make it polite and concise:' },
+      { id: 'p4', title: 'Deep Web Research', toolId: 'perplexity', text: 'Give me the latest facts, key comparisons, and cited sources on:' },
+      { id: 'p5', title: 'Poster Layout Idea', toolId: 'canva', text: 'Suggest a clean headline, color palette, and visual layout for a modern social media poster about:' },
+      { id: 'p6', title: 'Break Down Big Task', toolId: 'goblin', text: 'Break this big task into tiny, easy steps I can start right now:' }
+    ];
+
+    let state = {
+      theme: 'light',
+      activeTab: 'chat',
+      selectedTool: 'auto',
+      pinned: ['gemini', 'chatgpt', 'claude', 'deepseek', 'perplexity', 'canva', 'midjourney', 'dalle', 'elevenlabs', 'runway', 'capcut', 'notebooklm', 'grammarly', 'copilot'],
+      customTools: [],
+      prompts: DEFAULT_PROMPTS,
+      messages: [],
+      sessions: [],
+      activeSessionId: null,
+      geminiKey: '',
+      openRouterKey: '',
+      sharedContext: true,
+      autoCopy: true,
+      hubCat: 'all'
+    };
+
+    let pendingHandoffIndex = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+          if (!Array.isArray(state.prompts) || !state.prompts.length) state.prompts = DEFAULT_PROMPTS;
+          if (!Array.isArray(state.customTools)) state.customTools = [];
+          if (!Array.isArray(state.messages)) state.messages = [];
+          if (!Array.isArray(state.sessions)) state.sessions = [];
+          if (!Array.isArray(state.pinned)) state.pinned = ['gemini', 'chatgpt', 'claude', 'deepseek', 'perplexity'];
+          if (typeof state.sharedContext !== 'boolean') state.sharedContext = true;
+        }
+      } catch (e) {}
+      // Upgrade old Bengali starter prompts to English cleanly if untouched
+      if (state.prompts.some(p => p.id === 'p1' && /[\u0980-\u09FF]/.test(p.title))) {
+        state.prompts = DEFAULT_PROMPTS;
+      }
+      if (state.messages.length && !state.sessions.length) {
+        const firstUser = state.messages.find(m => m.role === 'user');
+        const sid = 's_' + Date.now();
+        state.sessions.unshift({
+          id: sid,
+          title: (firstUser ? firstUser.text : 'Previous Chat').slice(0, 38),
+          updatedAt: Date.now(),
+          messages: state.messages
+        });
+        state.activeSessionId = sid;
+        saveState();
+      } else if (state.activeSessionId) {
+        const active = state.sessions.find(s => s.id === state.activeSessionId);
+        if (active) state.messages = active.messages;
+      }
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    function getAllTools() { return [...DEFAULT_TOOLS, ...state.customTools]; }
+    function getTool(id) { return getAllTools().find(t => t.id === id); }
+
+    function escHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+    function formatSimpleMd(text) {
+      let html = escHtml(text);
+      html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      html = html.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded surface-soft text-[11px] font-mono">$1</code>');
+      html = html.replace(/\n/g, '<br>');
+      return html;
+    }
+
+    let toastTimer = 0;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+      } else { fallbackCopy(text); }
+    }
+    function fallbackCopy(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      } catch (e) {}
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', state.theme === 'dark' ? 'dark' : 'light');
+      const icon = document.querySelector('#themeToggleBtn i');
+      if (icon) icon.setAttribute('data-lucide', state.theme === 'dark' ? 'sun' : 'moon');
+      if (window.lucide) lucide.createIcons({ root: document.getElementById('themeToggleBtn') });
+    }
+
+    function updateApiIndicators() {
+      const hasAny = Boolean(state.geminiKey || state.openRouterKey);
+      const dot = document.getElementById('apiDot');
+      if (dot) dot.className = 'w-2 h-2 rounded-full absolute top-1.5 right-1.5 ' + (hasAny ? 'bg-emerald-500' : 'bg-amber-500');
+    }
+
+    function openSettingsModal() {
+      document.getElementById('geminiKeyInput').value = state.geminiKey || '';
+      document.getElementById('openRouterKeyInput').value = state.openRouterKey || '';
+      document.getElementById('sharedContextToggle').checked = Boolean(state.sharedContext);
+      document.getElementById('autoCopyToggle').checked = Boolean(state.autoCopy);
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['chat', 'hub', 'prompts'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      if (tab === 'hub') renderHub();
+      if (tab === 'prompts') renderPrompts();
+      saveState();
+    }
+
+    // Sessions & History Drawer
+    function syncActiveSession() {
+      if (!state.messages.length) return;
+      const firstUser = state.messages.find(m => m.role === 'user');
+      const autoTitle = (firstUser ? firstUser.text : 'New Chat').replace(/\s+/g, ' ').trim().slice(0, 38);
+      let sess = state.sessions.find(s => s.id === state.activeSessionId);
+      if (!sess) {
+        sess = { id: 's_' + Date.now(), title: autoTitle || 'New Chat', updatedAt: Date.now(), messages: state.messages };
+        state.sessions.unshift(sess);
+        state.activeSessionId = sess.id;
+      } else {
+        sess.messages = state.messages;
+        sess.updatedAt = Date.now();
+        if (!sess.title || sess.title === 'New Chat') sess.title = autoTitle || 'New Chat';
+        state.sessions = [sess, ...state.sessions.filter(s => s.id !== sess.id)];
+      }
+      saveState();
+      renderHistoryList();
+    }
+
+    function startNewChatSession(silent = false) {
+      state.activeSessionId = null;
+      state.messages = [];
+      pendingHandoffIndex = null;
+      saveState();
+      switchTab('chat');
+      renderChat();
+      renderActiveTargetBadge();
+      renderHistoryList();
+      closeDrawer();
+      if (!silent) showToast('New chat started');
+    }
+
+    function openDrawer() {
+      renderHistoryList();
+      const drawer = document.getElementById('historyDrawer');
+      const backdrop = document.getElementById('drawerBackdrop');
+      drawer.style.transform = '';
+      drawer.classList.remove('swiping');
+      drawer.classList.add('open');
+      backdrop.classList.add('open');
+    }
+
+    function closeDrawer() {
+      const drawer = document.getElementById('historyDrawer');
+      const backdrop = document.getElementById('drawerBackdrop');
+      drawer.style.transform = '';
+      drawer.classList.remove('swiping', 'open');
+      backdrop.classList.remove('open');
+    }
+
+    function formatShortTime(ts) {
+      try { return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
+      catch (e) { return ''; }
+    }
+
+    function renderHistoryList() {
+      const listEl = document.getElementById('historyList');
+      const badgeEl = document.getElementById('historyCountBadge');
+      const qEl = document.getElementById('historySearchInput');
+      if (!listEl) return;
+      const q = (qEl ? qEl.value : '').trim().toLowerCase();
+      const items = state.sessions.filter(s => !q || (s.title || '').toLowerCase().includes(q));
+      if (badgeEl) badgeEl.textContent = String(state.sessions.length);
+
+      if (!items.length) {
+        listEl.innerHTML = `<div class="text-center py-8 px-3 text-xs" style="color: rgba(255,255,255,0.68);">${q ? 'No matches found' : 'No chat history yet'}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map(s => {
+        const active = s.id === state.activeSessionId;
+        return `
+          <div class="flex items-center gap-2 rounded-xl px-2.5 py-2 cursor-pointer transition text-white ${active ? 'session-item-active' : 'hover:bg-white/10'}" data-open-sess="${s.id}">
+            <i data-lucide="message-circle" class="w-3.5 h-3.5 shrink-0" style="color: var(--drawer-icon);"></i>
+            <div class="flex-1 min-w-0">
+              <div class="text-xs font-semibold truncate">${escHtml(s.title || 'New Chat')}</div>
+              <div class="text-[10px]" style="color: rgba(255,255,255,0.65);">${formatShortTime(s.updatedAt)}</div>
+            </div>
+            <button data-del-sess="${s.id}" class="del-sess-btn w-6 h-6 rounded-lg flex items-center justify-center opacity-65 hover:opacity-100 hover:text-rose-300 shrink-0">
+              <i data-lucide="trash-2" class="w-3 h-3"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons({ root: listEl });
+
+      listEl.querySelectorAll('[data-open-sess]').forEach(row => {
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('.del-sess-btn')) return;
+          const sess = state.sessions.find(x => x.id === row.dataset.openSess);
+          if (!sess) return;
+          state.activeSessionId = sess.id;
+          state.messages = sess.messages || [];
+          pendingHandoffIndex = null;
+          saveState();
+          switchTab('chat');
+          renderChat();
+          renderActiveTargetBadge();
+          renderHistoryList();
+          closeDrawer();
+        });
+      });
+
+      listEl.querySelectorAll('.del-sess-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.delSess;
+          state.sessions = state.sessions.filter(x => x.id !== id);
+          if (state.activeSessionId === id) {
+            state.activeSessionId = null;
+            state.messages = [];
+            renderChat();
+            renderActiveTargetBadge();
+          }
+          saveState();
+          renderHistoryList();
+          showToast('Deleted');
+        });
+      });
+    }
+
+    function buildSharedHistoryMessages(currentPrompt, maxTurns = 12) {
+      if (!state.sharedContext || !state.messages.length) {
+        return [{ role: 'user', content: currentPrompt }];
+      }
+      const recent = state.messages
+        .filter(m => !m.loading && m.text && m.type !== 'hub_launch' && m.type !== 'setup_needed')
+        .slice(-maxTurns);
+      const history = recent.map(m => {
+        if (m.role === 'user') return { role: 'user', content: m.text };
+        const t = getTool(m.toolId);
+        const label = t ? `[Previous answer from ${t.name}]:\n` : '';
+        return { role: 'assistant', content: label + m.text };
+      });
+      history.push({ role: 'user', content: currentPrompt });
+      return history;
+    }
+
+    function detectBestTool(prompt) {
+      const low = prompt.toLowerCase();
+      const tools = getAllTools();
+      const mentionMatch = prompt.match(/@([a-zA-Z0-9._-]+)/);
+      if (mentionMatch) {
+        const q = mentionMatch[1].toLowerCase();
+        const exact = tools.find(t => t.tag.toLowerCase() === q || t.id.toLowerCase() === q);
+        if (exact) return exact;
+      }
+      let best = null, bestScore = 0;
+      for (const t of tools) {
+        if (!t.keywords) continue;
+        let score = 0;
+        for (const kw of t.keywords) {
+          if (low.includes(kw.toLowerCase())) score += kw.length > 4 ? 2 : 1;
+        }
+        if (score > bestScore) { bestScore = score; best = t; }
+      }
+      return best || getTool('gemini');
+    }
+
+    function renderQuickTargetBar() {
+      const bar = document.getElementById('quickTargetBar');
+      const pinnedTools = state.pinned.map(id => getTool(id)).filter(Boolean);
+      const isAuto = state.selectedTool === 'auto';
+      const chips = [
+        `<button data-pick="auto" title="Auto" aria-label="Auto AI" class="target-chip logo-dock-btn grad-bg text-white shadow-sm ${isAuto ? 'logo-dock-active' : ''}">
+          <i data-lucide="wand-sparkles" class="w-4 h-4"></i>
+        </button>`
+      ];
+      pinnedTools.forEach(t => {
+        const active = state.selectedTool === t.id;
+        chips.push(
+          `<button data-pick="${t.id}" title="${escHtml(t.name)}" aria-label="${escHtml(t.name)}" class="target-chip logo-dock-btn shadow-sm ${active ? 'logo-dock-active' : ''}" style="background:${t.color}">
+            ${getToolLogoHtml(t)}
+          </button>`
+        );
+      });
+      bar.innerHTML = chips.join('');
+      bar.querySelectorAll('.target-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedTool = btn.dataset.pick;
+          renderQuickTargetBar();
+          renderActiveTargetBadge();
+          saveState();
+          document.getElementById('chatInput').focus();
+        });
+      });
+      if (window.lucide) lucide.createIcons({ root: bar });
+    }
+
+    function renderActiveTargetBadge() {
+      const el = document.getElementById('activeTargetBadge');
+      const hasContext = state.sharedContext && state.messages.some(m => m.role === 'ai' && m.text && !m.type);
+      if (state.selectedTool === 'auto' && !hasContext) {
+        el.innerHTML = '';
+        return;
+      }
+      const parts = [];
+      if (state.selectedTool !== 'auto') {
+        const t = getTool(state.selectedTool);
+        if (t) {
+          parts.push(`<span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style="background:${t.color}">@${escHtml(t.tag)}</span>`);
+        }
+      }
+      if (hasContext) {
+        parts.push(`<span class="text-[10px] font-medium" style="color: var(--muted);">Context linked</span>`);
+      }
+      if (state.selectedTool !== 'auto') {
+        parts.push(`<button id="clearTargetBtn" class="text-[10px] font-semibold ml-auto hover:underline" style="color: var(--muted);">Auto</button>`);
+      }
+      el.innerHTML = parts.join('');
+      const clr = document.getElementById('clearTargetBtn');
+      if (clr) {
+        clr.addEventListener('click', () => {
+          state.selectedTool = 'auto';
+          renderQuickTargetBar();
+          renderActiveTargetBadge();
+          saveState();
+        });
+      }
+    }
+
+    function renderMentionPopup(filter = '', handoffMode = false) {
+      const popup = document.getElementById('mentionPopup');
+      const header = document.getElementById('mentionPopupHeader');
+      const list = document.getElementById('mentionList');
+      header.innerHTML = handoffMode
+        ? `<span>Continue with which AI?</span><button id="closeMentionBtn" class="text-[10px] underline">Close</button>`
+        : `<span>Select AI tool</span><span class="text-[10px]">21 tools</span>`;
+
+      const q = filter.toLowerCase();
+      const tools = getAllTools().filter(t =>
+        !q || t.name.toLowerCase().includes(q) || t.tag.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q)
+      );
+      if (!tools.length) { popup.classList.add('hidden'); return; }
+
+      list.innerHTML = tools.map(t => `
+        <button data-mid="${t.id}" class="mention-item w-full px-2.5 py-2 rounded-xl hover:opacity-85 surface-soft flex items-center gap-2.5 text-left transition">
+          <div class="w-7 h-7 rounded-full text-white flex items-center justify-center shrink-0" style="background:${t.color}">
+            ${getToolLogoHtml(t)}
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate">${escHtml(t.name)}</div>
+            <div class="text-[10px] truncate" style="color: var(--muted);">${escHtml(t.desc)}</div>
+          </div>
+        </button>
+      `).join('');
+      popup.classList.remove('hidden');
+
+      const closeBtn = document.getElementById('closeMentionBtn');
+      if (closeBtn) closeBtn.addEventListener('click', () => { pendingHandoffIndex = null; popup.classList.add('hidden'); });
+
+      list.querySelectorAll('.mention-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const t = getTool(btn.dataset.mid);
+          if (!t) return;
+          popup.classList.add('hidden');
+          if (handoffMode && pendingHandoffIndex !== null) {
+            const prevMsg = state.messages[pendingHandoffIndex];
+            pendingHandoffIndex = null;
+            executeHandoffToTool(t, prevMsg);
+            return;
+          }
+          state.selectedTool = t.id;
+          const inp = document.getElementById('chatInput');
+          inp.value = inp.value.replace(/@[^\s]*$/, '').trimStart();
+          renderQuickTargetBar();
+          renderActiveTargetBadge();
+          saveState();
+          inp.focus();
+        });
+      });
+    }
+
+    function executeHandoffToTool(targetTool, prevMsg) {
+      const prevText = (prevMsg && (prevMsg.text || prevMsg.promptText)) || '';
+      state.selectedTool = targetTool.id;
+      renderQuickTargetBar();
+      renderActiveTargetBadge();
+      saveState();
+
+      // Always switch cleanly without dumping clunky boxes into the chat!
+      if (targetTool.mode === 'direct') {
+        const inp = document.getElementById('chatInput');
+        inp.placeholder = `Continue with ${targetTool.name}...`;
+        inp.focus();
+        showToast(`Switched to ${targetTool.name}`);
+        return;
+      }
+
+      // For external hub tools, silently copy the previous reply & show a clean 1-line link
+      if (state.autoCopy && prevText) copyText(prevText);
+      state.messages.push({
+        role: 'ai',
+        type: 'hub_launch',
+        toolId: targetTool.id,
+        promptText: prevText,
+        text: `Copied the previous step for **${targetTool.name}**. Tap below to open and paste.`
+      });
+      syncActiveSession();
+      renderChat();
+      showToast(`Copied for ${targetTool.name}`);
+    }
+
+    function renderChat() {
+      const welcome = document.getElementById('chatWelcome');
+      const box = document.getElementById('chatMessages');
+      welcome.classList.toggle('hidden', state.messages.length > 0);
+
+      box.innerHTML = state.messages.map((m, idx) => {
+        if (m.role === 'user') {
+          const t = getTool(m.toolId);
+          return `
+            <div class="flex justify-end fade-in">
+              <div class="msg-user max-w-[84%] rounded-2xl rounded-tr-sm px-3.5 py-2.5 space-y-0.5">
+                ${t ? `<div class="text-[10px] font-bold" style="color:${t.color}">@${escHtml(t.tag)}</div>` : ''}
+                <div class="text-sm leading-relaxed whitespace-pre-wrap">${escHtml(m.text)}</div>
+              </div>
+            </div>
+          `;
+        }
+
+        const t = getTool(m.toolId) || { id: 'gemini', name: 'AONE', tag: 'AI', color: '#4285f4', url: 'https://gemini.google.com' };
+
+        if (m.loading) {
+          return `
+            <div class="flex items-start gap-2.5 fade-in">
+              <div class="w-7 h-7 rounded-full text-white flex items-center justify-center shrink-0 mt-0.5" style="background:${t.color}">${getToolLogoHtml(t)}</div>
+              <div class="pt-1.5 flex items-center gap-2">
+                <span class="text-xs font-semibold" style="color: var(--muted);">${escHtml(t.name)}</span>
+                <span class="flex items-center gap-1"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></span>
+              </div>
+            </div>
+          `;
+        }
+
+        // Clean borderless Gemini-style response for ALL modes (direct, setup_needed, hub_launch)
+        const isSetup = m.type === 'setup_needed';
+        const isHub = m.type === 'hub_launch';
+        const bodyText = m.text || (isHub ? `Prompt copied for **${t.name}**. Tap below to open and paste.` : '');
+
+        return `
+          <div class="flex items-start gap-2.5 fade-in">
+            <div class="w-7 h-7 rounded-full text-white flex items-center justify-center shrink-0 mt-0.5" style="background:${t.color}">${getToolLogoHtml(t)}</div>
+            <div class="flex-1 min-w-0 space-y-2">
+              <div class="text-xs font-bold" style="color: var(--muted);">${escHtml(t.name)}</div>
+              <div class="text-sm leading-relaxed">${formatSimpleMd(bodyText)}</div>
+
+              <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                ${isSetup ? `
+                  <button class="msg-open-settings px-3 py-1.5 rounded-full grad-bg text-white text-[11px] font-semibold">Connect API Key</button>
+                  <a href="${escHtml(t.url)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full surface-soft text-[11px] font-semibold flex items-center gap-1 hover:opacity-80">
+                    Open ${escHtml(t.tag)} <i data-lucide="arrow-up-right" class="w-3 h-3"></i>
+                  </a>
+                ` : ''}
+                ${isHub ? `
+                  <a href="${escHtml(t.url)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full text-white text-[11px] font-semibold flex items-center gap-1 hover:opacity-90" style="background:${t.color}">
+                    Open ${escHtml(t.tag)} <i data-lucide="arrow-up-right" class="w-3 h-3"></i>
+                  </a>
+                  ${state.geminiKey ? `<button data-polish="${idx}" class="msg-polish-btn px-2.5 py-1.5 rounded-full surface-soft text-[11px] font-semibold text-blue-600">Polish Prompt</button>` : ''}
+                ` : ''}
+                <button data-copy="${idx}" class="msg-copy-btn px-2.5 py-1 rounded-full surface-soft text-[11px] font-medium flex items-center gap-1 hover:opacity-80" style="color: var(--muted);">
+                  <i data-lucide="copy" class="w-3 h-3"></i> Copy
+                </button>
+                <button data-handoff="${idx}" class="msg-handoff-btn px-2.5 py-1 rounded-full surface-soft text-[11px] font-medium flex items-center gap-1 hover:opacity-80" style="color: var(--muted);">
+                  <i data-lucide="corner-down-right" class="w-3 h-3"></i> Switch AI
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons({ root: box });
+
+      box.querySelectorAll('.msg-open-settings').forEach(btn => {
+        btn.addEventListener('click', openSettingsModal);
+      });
+
+      box.querySelectorAll('.msg-copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const m = state.messages[Number(btn.dataset.copy)];
+          if (m) { copyText(m.promptText || m.text || ''); showToast('Copied'); }
+        });
+      });
+
+      box.querySelectorAll('.msg-handoff-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pendingHandoffIndex = Number(btn.dataset.handoff);
+          renderMentionPopup('', true);
+        });
+      });
+
+      box.querySelectorAll('.msg-polish-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const idx = Number(btn.dataset.polish);
+          const m = state.messages[idx];
+          const t = getTool(m.toolId);
+          if (!m || !t || !state.geminiKey) return;
+          btn.disabled = true; btn.textContent = 'Polishing...';
+          try {
+            const improved = await callGeminiDirect([
+              { role: 'user', content: `Optimize this prompt specifically for ${t.name} (${t.desc}). Return ONLY the improved prompt text:\n\n${m.promptText}` }
+            ]);
+            m.promptText = improved.trim();
+            m.text = `Polished prompt copied for **${t.name}**:\n\n${m.promptText}`;
+            copyText(m.promptText);
+            syncActiveSession();
+            renderChat();
+            showToast('Polished prompt copied');
+          } catch (err) {
+            showToast('Could not polish prompt');
+            renderChat();
+          }
+        });
+      });
+
+      const sc = document.getElementById('chatScroll');
+      sc.scrollTop = sc.scrollHeight;
+    }
+
+    async function callGeminiDirect(historyMsgs) {
+      const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      const contents = historyMsgs.map(m => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.content }]
+      }));
+      for (const model of models) {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const out = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (out) return out;
+        }
+      }
+      throw new Error('Gemini API error');
+    }
+
+    async function callOpenRouterDirect(model, historyMsgs) {
+      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${state.openRouterKey}`
+        },
+        body: JSON.stringify({
+          model: model || 'openai/gpt-4o-mini',
+          messages: historyMsgs
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const out = data?.choices?.[0]?.message?.content;
+      if (!out) throw new Error('Empty response');
+      return out;
+    }
+
+    async function handleSend() {
+      const inp = document.getElementById('chatInput');
+      const raw = (inp.value || '').trim();
+      if (!raw) return;
+      document.getElementById('mentionPopup').classList.add('hidden');
+      pendingHandoffIndex = null;
+
+      let targetTool = null;
+      const cleanPrompt = raw.replace(/@([a-zA-Z0-9._-]+)\s*/, (match, tag) => {
+        const found = getAllTools().find(t => t.tag.toLowerCase() === tag.toLowerCase() || t.id.toLowerCase() === tag.toLowerCase());
+        if (found) { targetTool = found; return ''; }
+        return match;
+      }).trim() || raw;
+
+      if (!targetTool) {
+        targetTool = state.selectedTool === 'auto' ? detectBestTool(cleanPrompt) : (getTool(state.selectedTool) || getTool('gemini'));
+      }
+
+      const historyMsgs = buildSharedHistoryMessages(cleanPrompt);
+
+      inp.value = '';
+      inp.style.height = 'auto';
+      inp.placeholder = 'Ask anything...';
+
+      state.messages.push({ role: 'user', text: cleanPrompt, toolId: targetTool.id });
+      const canCallGemini = targetTool.provider === 'gemini' && Boolean(state.geminiKey);
+      const canCallOR = targetTool.provider === 'openrouter' && Boolean(state.openRouterKey);
+
+      if (canCallGemini || canCallOR) {
+        state.messages.push({ role: 'ai', toolId: targetTool.id, loading: true });
+        renderChat();
+        renderActiveTargetBadge();
+        try {
+          const reply = canCallGemini
+            ? await callGeminiDirect(historyMsgs)
+            : await callOpenRouterDirect(targetTool.orModel, historyMsgs);
+          state.messages[state.messages.length - 1] = { role: 'ai', toolId: targetTool.id, text: reply };
+        } catch (err) {
+          if (state.autoCopy) copyText(cleanPrompt);
+          state.messages[state.messages.length - 1] = {
+            role: 'ai',
+            type: 'setup_needed',
+            toolId: targetTool.id,
+            promptText: cleanPrompt,
+            text: `Could not reach **${targetTool.name}** via API right now. Check your API key in Settings, or open ${targetTool.name} directly (your prompt is copied).`
+          };
+        }
+        syncActiveSession();
+        renderChat();
+        renderActiveTargetBadge();
+        return;
+      }
+
+      // Direct AI without API key connected yet -> clean single-line setup guidance (no ugly box!)
+      if (targetTool.mode === 'direct') {
+        if (state.autoCopy) copyText(cleanPrompt);
+        const keyHint = targetTool.provider === 'gemini' ? 'free **Gemini API Key**' : '**OpenRouter API Key**';
+        state.messages.push({
+          role: 'ai',
+          type: 'setup_needed',
+          toolId: targetTool.id,
+          promptText: cleanPrompt,
+          text: `Add your ${keyHint} in Settings to get live **${targetTool.name}** replies right here—or tap below to open ${targetTool.name} with your prompt copied.`
+        });
+        syncActiveSession();
+        renderChat();
+        renderActiveTargetBadge();
+        return;
+      }
+
+      // External Hub Tool -> clean single-line launch message (no ugly box!)
+      if (state.autoCopy) {
+        copyText(cleanPrompt);
+        showToast(`Copied for ${targetTool.name}`);
+      }
+      state.messages.push({
+        role: 'ai',
+        type: 'hub_launch',
+        toolId: targetTool.id,
+        promptText: cleanPrompt,
+        text: `Prompt copied for **${targetTool.name}**. Tap below to open and paste.`
+      });
+      syncActiveSession();
+      renderChat();
+      renderActiveTargetBadge();
+    }
+
+    // HUB TAB
+    function renderHub() {
+      const catBar = document.getElementById('hubCatBar');
+      const grid = document.getElementById('hubGrid');
+      const q = (document.getElementById('hubSearch').value || '').trim().toLowerCase();
+
+      catBar.innerHTML = CATEGORIES.map(c => `
+        <button data-cat="${c.id}" class="hub-cat-btn shrink-0 px-3 py-1.5 rounded-full surface-soft text-xs font-semibold transition ${state.hubCat === c.id ? 'chip-active' : ''}">
+          ${escHtml(c.label)}
+        </button>
+      `).join('');
+      catBar.querySelectorAll('.hub-cat-btn').forEach(b => {
+        b.addEventListener('click', () => { state.hubCat = b.dataset.cat; renderHub(); });
+      });
+
+      const list = getAllTools().filter(t => {
+        if (state.hubCat === 'pinned' && !state.pinned.includes(t.id)) return false;
+        if (state.hubCat !== 'all' && state.hubCat !== 'pinned' && t.cat !== state.hubCat) return false;
+        if (q && !(t.name.toLowerCase().includes(q) || t.tag.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      grid.innerHTML = list.length ? list.map(t => {
+        const isPinned = state.pinned.includes(t.id);
+        return `
+          <div class="surface-card rounded-2xl p-3 flex flex-col justify-between gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-full text-white flex items-center justify-center shrink-0" style="background:${t.color}">${getToolLogoHtml(t)}</div>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold truncate">${escHtml(t.name)}</div>
+                  <div class="text-[11px] truncate" style="color: var(--muted);">${escHtml(t.desc)}</div>
+                </div>
+              </div>
+              <button data-pin="${t.id}" class="pin-btn w-8 h-8 rounded-full surface-soft flex items-center justify-center shrink-0 ${isPinned ? 'text-amber-500' : ''}">
+                <i data-lucide="star" class="w-3.5 h-3.5 ${isPinned ? 'fill-amber-400' : ''}"></i>
+              </button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button data-use="${t.id}" class="use-tool-btn flex-1 py-1.5 rounded-xl surface-soft text-xs font-semibold">Select</button>
+              <a href="${escHtml(t.url)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl text-white text-xs font-semibold flex items-center gap-1" style="background:${t.color}">Open</a>
+            </div>
+          </div>
+        `;
+      }).join('') : `<div class="col-span-full text-center py-8 text-xs" style="color: var(--muted);">No tools found</div>`;
+
+      if (window.lucide) lucide.createIcons({ root: grid });
+
+      grid.querySelectorAll('.pin-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          const id = b.dataset.pin;
+          if (state.pinned.includes(id)) state.pinned = state.pinned.filter(x => x !== id);
+          else state.pinned.unshift(id);
+          saveState(); renderQuickTargetBar(); renderHub();
+        });
+      });
+
+      grid.querySelectorAll('.use-tool-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.selectedTool = b.dataset.use;
+          saveState(); renderQuickTargetBar(); renderActiveTargetBadge();
+          switchTab('chat');
+          setTimeout(() => document.getElementById('chatInput').focus(), 80);
+        });
+      });
+    }
+
+    // PROMPTS TAB
+    function renderPrompts() {
+      const grid = document.getElementById('promptGrid');
+      grid.innerHTML = state.prompts.length ? state.prompts.map(p => {
+        const t = getTool(p.toolId) || getTool('gemini');
+        return `
+          <div class="surface-card rounded-2xl p-3.5 flex flex-col justify-between gap-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-7 h-7 rounded-full text-white flex items-center justify-center shrink-0" style="background:${t.color}">${getToolLogoHtml(t)}</div>
+                <div class="text-xs font-bold truncate">${escHtml(p.title)}</div>
+              </div>
+              <button data-del-p="${p.id}" class="del-p-btn w-7 h-7 rounded-lg surface-soft flex items-center justify-center text-rose-500 shrink-0"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+            <p class="text-xs leading-relaxed line-clamp-3" style="color: var(--muted);">${escHtml(p.text)}</p>
+            <div class="flex items-center gap-2">
+              <button data-run-p="${p.id}" class="run-p-btn flex-1 py-1.5 rounded-xl grad-bg text-white text-xs font-semibold">Use</button>
+              <button data-copy-p="${p.id}" class="copy-p-btn px-3 py-1.5 rounded-xl surface-soft text-xs font-semibold">Copy</button>
+            </div>
+          </div>
+        `;
+      }).join('') : `<div class="col-span-full text-center py-8 text-xs" style="color: var(--muted);">No saved prompts</div>`;
+
+      if (window.lucide) lucide.createIcons({ root: grid });
+
+      grid.querySelectorAll('.run-p-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          const p = state.prompts.find(x => x.id === b.dataset.runP);
+          if (!p) return;
+          state.selectedTool = p.toolId || 'auto';
+          saveState(); renderQuickTargetBar(); renderActiveTargetBadge();
+          switchTab('chat');
+          const inp = document.getElementById('chatInput');
+          inp.value = p.text; inp.focus();
+        });
+      });
+      grid.querySelectorAll('.copy-p-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          const p = state.prompts.find(x => x.id === b.dataset.copyP);
+          if (p) { copyText(p.text); showToast('Copied'); }
+        });
+      });
+      grid.querySelectorAll('.del-p-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.prompts = state.prompts.filter(x => x.id !== b.dataset.delP);
+          saveState(); renderPrompts(); showToast('Deleted');
+        });
+      });
+    }
+
+    function populatePromptToolSelect() {
+      const sel = document.getElementById('pmTool');
+      sel.innerHTML = `<option value="auto">Auto</option>` +
+        getAllTools().map(t => `<option value="${t.id}">${escHtml(t.name)}</option>`).join('');
+    }
+
+    function initEvents() {
+      document.getElementById('brandHomeBtn').addEventListener('click', () => switchTab('chat'));
+      document.getElementById('hubBackBtn').addEventListener('click', () => switchTab('chat'));
+      document.getElementById('promptsBackBtn').addEventListener('click', () => switchTab('chat'));
+
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        saveState(); applyTheme();
+      });
+
+      document.getElementById('newChatBtn').addEventListener('click', () => startNewChatSession(false));
+      document.getElementById('drawerNewChatBtn').addEventListener('click', () => startNewChatSession(false));
+      document.getElementById('openDrawerBtn').addEventListener('click', openDrawer);
+      document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+      document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
+      document.getElementById('historySearchInput').addEventListener('input', renderHistoryList);
+      document.querySelectorAll('.drawer-nav-btn').forEach(b => {
+        b.addEventListener('click', () => { switchTab(b.dataset.drawerNav); closeDrawer(); });
+      });
+
+      // Smooth Left-to-Right Swipe Gesture for History Drawer
+      let swActive = false, swMode = '', swStartX = 0, swStartY = 0, swDx = 0;
+      const drawerEl = document.getElementById('historyDrawer');
+      const backdropEl = document.getElementById('drawerBackdrop');
+      document.addEventListener('touchstart', (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const isOpen = drawerEl.classList.contains('open');
+        if (!isOpen && e.target.closest('.overflow-x-auto')) return;
+        if (!isOpen && t.clientX <= 46) {
+          swActive = true; swMode = 'open'; swStartX = t.clientX; swStartY = t.clientY; swDx = 0;
+        } else if (isOpen) {
+          swActive = true; swMode = 'close'; swStartX = t.clientX; swStartY = t.clientY; swDx = 0;
+        }
+      }, { passive: true });
+      document.addEventListener('touchmove', (e) => {
+        if (!swActive || !e.touches || !e.touches.length) return;
+        const t = e.touches[0];
+        const dx = t.clientX - swStartX, dy = t.clientY - swStartY;
+        if (Math.abs(dy) > Math.abs(dx) * 1.2 && Math.abs(dx) < 16) { swActive = false; return; }
+        const w = drawerEl.offsetWidth || 280;
+        if (swMode === 'open' && dx > 10) {
+          swDx = Math.min(w, dx);
+          drawerEl.classList.add('swiping');
+          drawerEl.style.transform = `translate3d(${swDx - w}px, 0, 0)`;
+          backdropEl.style.opacity = String(Math.min(1, swDx / w));
+        } else if (swMode === 'close' && dx < -10) {
+          swDx = Math.max(-w, dx);
+          drawerEl.classList.add('swiping');
+          drawerEl.style.transform = `translate3d(${swDx}px, 0, 0)`;
+          backdropEl.style.opacity = String(Math.max(0, 1 + swDx / w));
+        }
+      }, { passive: true });
+      const endSwipe = () => {
+        if (!swActive) return;
+        swActive = false; backdropEl.style.opacity = '';
+        const w = drawerEl.offsetWidth || 280;
+        if (swMode === 'open') { swDx > w * 0.25 ? openDrawer() : closeDrawer(); }
+        else if (swMode === 'close') { swDx < -w * 0.25 ? closeDrawer() : openDrawer(); }
+      };
+      document.addEventListener('touchend', endSwipe, { passive: true });
+      document.addEventListener('touchcancel', endSwipe, { passive: true });
+
+      document.querySelectorAll('.starter-card').forEach(card => {
+        card.addEventListener('click', () => {
+          state.selectedTool = card.dataset.tool || 'auto';
+          renderQuickTargetBar(); renderActiveTargetBadge();
+          const inp = document.getElementById('chatInput');
+          inp.value = card.dataset.prompt || ''; inp.focus();
+        });
+      });
+
+      const inp = document.getElementById('chatInput');
+      inp.addEventListener('input', () => {
+        inp.style.height = 'auto';
+        inp.style.height = Math.min(112, inp.scrollHeight) + 'px';
+        const m = inp.value.match(/@([^\s]*)$/);
+        if (m) renderMentionPopup(m[1], false);
+        else document.getElementById('mentionPopup').classList.add('hidden');
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+      });
+      document.getElementById('sendBtn').addEventListener('click', handleSend);
+
+      document.getElementById('openAllPickerBtn').addEventListener('click', () => {
+        pendingHandoffIndex = null;
+        const popup = document.getElementById('mentionPopup');
+        if (popup.classList.contains('hidden')) renderMentionPopup('', false);
+        else popup.classList.add('hidden');
+      });
+
+      const micBtn = document.getElementById('micBtn');
+      micBtn.addEventListener('click', () => {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { showToast('Voice input not supported'); return; }
+        try {
+          const rec = new SR(); rec.lang = 'en-US'; rec.interimResults = false;
+          micBtn.classList.add('mic-live');
+          rec.onresult = (ev) => {
+            const text = ev.results?.[0]?.[0]?.transcript || '';
+            if (text) { inp.value = (inp.value ? inp.value + ' ' : '') + text; inp.dispatchEvent(new Event('input')); }
+          };
+          rec.onerror = () => showToast('Could not hear voice');
+          rec.onend = () => micBtn.classList.remove('mic-live');
+          rec.start();
+        } catch (e) { micBtn.classList.remove('mic-live'); }
+      });
+
+      document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+      document.getElementById('drawerSettingsBtn').addEventListener('click', () => { closeDrawer(); openSettingsModal(); });
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.add('hidden'));
+      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        state.geminiKey = document.getElementById('geminiKeyInput').value.trim();
+        state.openRouterKey = document.getElementById('openRouterKeyInput').value.trim();
+        state.sharedContext = document.getElementById('sharedContextToggle').checked;
+        state.autoCopy = document.getElementById('autoCopyToggle').checked;
+        saveState(); updateApiIndicators(); renderActiveTargetBadge();
+        document.getElementById('settingsModal').classList.add('hidden');
+        showToast('Settings saved');
+      });
+      document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+        state.messages = []; state.sessions = []; state.activeSessionId = null;
+        saveState(); renderChat(); renderActiveTargetBadge(); renderHistoryList();
+        document.getElementById('settingsModal').classList.add('hidden');
+        showToast('History cleared');
+      });
+
+      document.getElementById('hubSearch').addEventListener('input', renderHub);
+      document.getElementById('addCustomToolBtn').addEventListener('click', () => document.getElementById('customToolModal').classList.remove('hidden'));
+      document.getElementById('closeCustomToolBtn').addEventListener('click', () => document.getElementById('customToolModal').classList.add('hidden'));
+      document.getElementById('saveCustomToolBtn').addEventListener('click', () => {
+        const name = document.getElementById('ctName').value.trim();
+        const url = document.getElementById('ctUrl').value.trim();
+        const cat = document.getElementById('ctCat').value;
+        const desc = document.getElementById('ctDesc').value.trim() || 'Custom AI tool';
+        if (!name || !url.startsWith('http')) { showToast('Enter a valid name and https URL'); return; }
+        const id = 'custom_' + Date.now();
+        state.customTools.push({ id, name, tag: name.replace(/\s+/g, ''), cat, mode: 'hub', color: '#6366f1', url, desc, keywords: [name.toLowerCase()] });
+        state.pinned.unshift(id); saveState();
+        document.getElementById('ctName').value = ''; document.getElementById('ctUrl').value = ''; document.getElementById('ctDesc').value = '';
+        document.getElementById('customToolModal').classList.add('hidden');
+        renderQuickTargetBar(); renderHub(); showToast(`${name} added`);
+      });
+
+      document.getElementById('addPromptBtn').addEventListener('click', () => { populatePromptToolSelect(); document.getElementById('promptModal').classList.remove('hidden'); });
+      document.getElementById('closePromptModalBtn').addEventListener('click', () => document.getElementById('promptModal').classList.add('hidden'));
+      document.getElementById('savePromptBtn').addEventListener('click', () => {
+        const title = document.getElementById('pmTitle').value.trim();
+        const toolId = document.getElementById('pmTool').value;
+        const text = document.getElementById('pmText').value.trim();
+        if (!title || !text) { showToast('Enter title and prompt'); return; }
+        state.prompts.unshift({ id: 'p_' + Date.now(), title, toolId, text });
+        saveState(); document.getElementById('pmTitle').value = ''; document.getElementById('pmText').value = '';
+        document.getElementById('promptModal').classList.add('hidden');
+        renderPrompts(); showToast('Prompt saved');
+      });
+    }
+
+    loadState();
+    applyTheme();
+    updateApiIndicators();
+    renderQuickTargetBar();
+    renderActiveTargetBadge();
+    renderChat();
+    renderHistoryList();
+    switchTab(state.activeTab || 'chat');
+    initEvents();
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
